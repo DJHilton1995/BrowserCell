@@ -11,8 +11,21 @@ export function TextyApp() {
   const send = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
-    setMessages([...messages, { id: Date.now(), sender: 'Me', text: input, time: 'Now', isMe: true }]);
+    
+    const newMessages = [...messages, { id: Date.now(), sender: 'Me', text: input, time: 'Now', isMe: true }];
+    setMessages(newMessages);
     setInput('');
+
+    // Simulate response
+    setTimeout(() => {
+      setMessages(prev => [...prev, { 
+        id: Date.now() + 1, 
+        sender: 'Alice', 
+        text: 'Oh cool! Let me get back to you on that.', 
+        time: 'Now', 
+        isMe: false 
+      }]);
+    }, 1500);
   };
 
   return (
