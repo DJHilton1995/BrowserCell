@@ -1,7 +1,8 @@
 // src/components/JoeyPalmaAi.tsx
 import React, { useEffect, useState, useRef } from "react";
 import nacl from "tweetnacl";
-import { decode as b64decode } from "base64-js";
+import { toByteArray } from "base64-js";
+import { Send, Bot, Sparkles, Loader2 } from 'lucide-react';
 
 type Envelope = {
   payload: Record<string, any>;
@@ -16,7 +17,7 @@ function fromBase64(b64: string): Uint8Array {
     for (let i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i);
     return arr;
   } catch {
-    return b64decode(b64);
+    return toByteArray(b64);
   }
 }
 
@@ -47,12 +48,13 @@ async function fetchVerifyKey(): Promise<Uint8Array> {
   return fromBase64(vk_b64);
 }
 
-export default function JoeyPalmaAi() {
+export function JoeyPalmaAIApp() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<{ role: string; text: string; verified?: boolean }[]>([]);
   const [status, setStatus] = useState<"idle" | "sending" | "offline" | "error">("idle");
   const verifyKeyRef = useRef<Uint8Array | null>(null);
   const lastKeyFetch = useRef<number>(0);
+  const endRef = useRef<HTMLDivElement>(null);
   const KEY_TTL_MS = 1000 * 60 * 5;
 
   useEffect(() => {
@@ -65,6 +67,10 @@ export default function JoeyPalmaAi() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, status]);
 
   async function ensureVerifyKey() {
     if (!verifyKeyRef.current || Date.now() - lastKeyFetch.current > KEY_TTL_MS) {
@@ -134,40 +140,70 @@ export default function JoeyPalmaAi() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h2 style={{ margin: 0 }}>JoeyPalmaAI</h2>
-        <div style={{ color: "#888" }}>Status: {status}</div>
+    <div className="flex-1 bg-zinc-950 text-zinc-100 flex flex-col h-full overflow-hidden">
+      {/* Header */}
+      <div className="bg-blue-900 border-b border-blue-800 px-4 pt-10 pb-4 flex items-center gap-3">
+        <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.5)]">
+          <Bot size={22} className="text-white" />
+        </div>
+        <div>
+          <h2 className="font-semibold text-white flex items-center gap-1">
+            JoeyPalmaAI <Sparkles size={14} className="text-blue-300" />
+          </h2>
+          <p className="text-xs text-blue-300">Powered by Gemini & MCP - {status}</p>
+        </div>
       </div>
 
-      <div style={{ border: "1px solid rgba(0,0,0,0.08)", borderRadius: 8, padding: 12, minHeight: 220, overflowY: "auto" }}>
-        {messages.map((m, i) => (
-          <div key={i} style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 12, color: "#666" }}>{m.role.toUpperCase()} {m.verified === false ? "• UNVERIFIED" : m.verified === true ? "• VERIFIED" : ""}</div>
-            <div style={{ padding: 8, borderRadius: 6, background: m.role === "user" ? "rgba(124,58,237,0.06)" : "rgba(0,0,0,0.03)" }}>
-              {m.text}
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5 bg-zinc-950">
+        {messages.map((msg, idx) => (
+          <div key={idx} className={`flex gap-3 max-w-[85%] ${msg.role === 'user' ? 'self-end' : 'self-start'}`}>
+            {msg.role !== 'user' && (
+              <div className="w-8 h-8 rounded-full bg-blue-900 flex items-center justify-center flex-shrink-0 mt-1">
+                <Bot size={16} className="text-blue-400" />
+              </div>
+            )}
+            <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+              msg.role === 'user' 
+                ? 'bg-blue-600 text-white rounded-tr-sm' 
+                : 'bg-zinc-800 text-zinc-200 rounded-tl-sm border border-zinc-700'
+            }`}>
+              {msg.text}
+              {msg.verified === false && <span className="block text-[10px] tracking-wider font-semibold text-red-400 mt-1.5 opacity-80 uppercase">• Unverified Signature</span>}
+              {msg.verified === true && <span className="block text-[10px] tracking-wider font-semibold text-green-400 mt-1.5 opacity-80 uppercase">• Verified Signature</span>}
             </div>
           </div>
         ))}
+        {status === 'sending' && (
+          <div className="flex gap-3 self-start max-w-[85%]">
+            <div className="w-8 h-8 rounded-full bg-blue-900 flex items-center justify-center flex-shrink-0 mt-1">
+              <Loader2 size={16} className="text-blue-400 animate-spin" />
+            </div>
+            <div className="px-4 py-3 rounded-2xl bg-zinc-800 rounded-tl-sm border border-zinc-700 flex items-center gap-1 text-zinc-400 text-sm">
+               Thinking...
+            </div>
+          </div>
+        )}
+        <div ref={endRef} />
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <input
+      {/* Input */}
+      <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="bg-zinc-900 border-t border-zinc-800 p-3 flex items-center gap-2 mb-4">
+        <input 
+          type="text" 
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              sendMessage();
-            }
-          }}
+          onChange={e => setInput(e.target.value)}
           placeholder="Message JoeyPalmaAI..."
-          style={{ flex: 1, padding: 10, borderRadius: 8, border: "1px solid rgba(0,0,0,0.08)" }}
+          className="flex-1 bg-zinc-800 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-white placeholder-zinc-500 border border-zinc-700"
         />
-        <button onClick={sendMessage} style={{ padding: "10px 14px", borderRadius: 8, background: "linear-gradient(90deg,#7c3aed,#ff6b6b)", color: "#fff", border: "none" }}>
-          Send
+        <button 
+          type="submit"
+          disabled={!input.trim() || status === 'sending'}
+          className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white disabled:opacity-50 transition-opacity flex-shrink-0 shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+        >
+          <Send size={18} className="-ml-0.5" />
         </button>
-      </div>
+      </form>
     </div>
   );
 }
