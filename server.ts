@@ -26,7 +26,7 @@ const SearchRequestSchema = z.object({
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = Number(process.env.PORT) || 443;
 
   // 2. Reverse Proxy & HTTPS Validation
   app.set("trust proxy", 1);
@@ -50,7 +50,7 @@ async function startServer() {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "data:", "https:"],
-          connectSrc: ["'self'", "https://generativelanguage.googleapis.com"],
+          connectSrc: ["'self'", "https://browser-cell.vercel.app"],
           frameSrc: ["https:"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
