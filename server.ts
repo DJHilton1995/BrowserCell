@@ -48,6 +48,25 @@ async function startServer() {
     }
   });
 
+  // Browser Search Endpoint
+  app.post("/api/search", async (req, res) => {
+    try {
+      const { query } = req.body;
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      
+      const response = await ai.models.generateContent({
+        model: "gemini-3.7-flash",
+        contents: query,
+        tools: [{ googleSearch: {} }]
+      });
+
+      res.json({ result: response.text });
+    } catch (error) {
+      console.error("Search Error:", error);
+      res.status(500).json({ error: "Search failed." });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

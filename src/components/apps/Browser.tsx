@@ -1,23 +1,55 @@
 import React, { useState } from 'react';
-import { Search, Globe, ChevronLeft, ChevronRight, RotateCw, Home } from 'lucide-react';
+import { Search, Globe, ChevronLeft, ChevronRight, RotateCw, Home, Compass } from 'lucide-react';
+import Markdown from 'react-markdown';
 
 export function BrowserApp() {
   const defaultUrl = 'https://en.wikipedia.org/wiki/Special:Search?search=Technology';
-  const [url, setUrl] = useState(defaultUrl);
+  const [url, setUrl] = useState('');
   const [input, setInput] = useState('Technology');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  
+  // Custom state for Google Search via Gemini
+  const [searchResult, setSearchResult] = useState<string | null>(null);
+
+  // Initialize with the default Wikipedia behavior if we want, or do a search.
+  // Actually, let's just make the initial state a search.
+  React.useEffect(() => {
+    doSearch('Technology');
+  }, []);
+
+  const doSearch = async (query: string) => {
+    setIsLoading(true);
+    setSearchResult(null);
+    setUrl('');
+    
+    try {
+      const response = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+      const data = await response.json();
+      setSearchResult(data.result || data.error || 'No results found.');
+    } catch (err) {
+      setSearchResult('Search failed to connect to the server.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
     
     setIsLoading(true);
-    let finalUrl = input;
-    // If not a URL, search Wikipedia
+    setSearchResult(null);
+    
+    // If not a URL, search via Gemini
     if (!input.startsWith('http://') && !input.startsWith('https://')) {
-      finalUrl = `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(input)}`;
+      doSearch(input);
+    } else {
+      setUrl(input);
     }
-    setUrl(finalUrl);
   };
 
   return (
@@ -30,26 +62,39 @@ export function BrowserApp() {
             type="text" 
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 bg-transparent text-sm focus:outline-none"
+            className="flex-1 bg-transparent text-sm focus:outline-none text-zinc-800"
             placeholder="Search or enter URL"
           />
         </form>
       </div>
 
       {/* Web View Placeholder */}
-      <div className="flex-1 relative bg-zinc-50">
+      <div className="flex-1 relative bg-zinc-50 overflow-y-auto">
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-zinc-50 z-10">
             <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
           </div>
         )}
-        <iframe 
-          src={url} 
-          className="w-full h-full border-none"
-          sandbox="allow-scripts allow-same-origin allow-popups"
-          onLoad={() => setIsLoading(false)}
-          onError={() => setIsLoading(false)}
-        />
+        
+        {searchResult ? (
+          <div className="p-4 overflow-y-auto h-full text-zinc-800">
+            <div className="flex items-center gap-2 mb-4 text-blue-600 font-semibold border-b pb-2">
+              <Compass size={20} />
+              <span>AI Search Results</span>
+            </div>
+            <div className="markdown-body text-sm space-y-4">
+              <Markdown>{searchResult}</Markdown>
+            </div>
+          </div>
+        ) : url ? (
+          <iframe 
+            src={url} 
+            className="w-full h-full border-none"
+            sandbox="allow-scripts allow-same-origin allow-popups"
+            onLoad={() => setIsLoading(false)}
+            onError={() => setIsLoading(false)}
+          />
+        ) : null}
       </div>
 
       {/* Bottom Navigation */}
@@ -61,7 +106,13 @@ export function BrowserApp() {
           <ChevronRight size={24} />
         </button>
         <button 
-          onClick={() => setIsLoading(true)}
+          onClick={() => {
+            if (searchResult) {
+              doSearch(input);
+            } else if (url) {
+              setIsLoading(true);
+            }
+          }}
           className="p-2 text-zinc-600 hover:text-zinc-900 active:scale-95"
         >
           <RotateCw size={20} />
@@ -69,8 +120,7 @@ export function BrowserApp() {
         <button 
           onClick={() => {
             setInput('Technology');
-            setUrl(defaultUrl);
-            setIsLoading(true);
+            doSearch('Technology');
           }}
           className="p-2 text-zinc-600 hover:text-zinc-900 active:scale-95"
         >
