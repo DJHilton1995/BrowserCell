@@ -5,12 +5,12 @@ import { GoogleGenAI } from "@google/genai";
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = 443;
 
   app.use(express.json());
 
   // JoeyPalmaAI Chat Endpoint
-  app.post("/api/chat", async (req, res) => {
+  app.post("src/main.rs")=> {
     try {
       const { message, history } = req.body;
       
@@ -34,7 +34,7 @@ async function startServer() {
       });
 
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.1-pro-preview",
         contents: contents,
         config: {
             systemInstruction: systemInstruction,
@@ -63,8 +63,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  app.listen(PORT, "127.0.0.1/8", () => {
+    console.log(`Server running on http://127.0.0.l/8:${PORT}`);
   });
 }
 
