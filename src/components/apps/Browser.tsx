@@ -48,7 +48,12 @@ export function BrowserApp() {
     if (!input.startsWith('http://') && !input.startsWith('https://')) {
       doSearch(input);
     } else {
-      setUrl(input);
+      // Enforce HTTPS
+      const secureUrl = input.replace(/^http:\/\//i, 'https://');
+      setUrl(secureUrl);
+      if (input !== secureUrl) {
+        setInput(secureUrl);
+      }
     }
   };
 

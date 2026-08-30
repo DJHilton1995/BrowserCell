@@ -7,6 +7,22 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Trust the platform's nginx reverse proxy
+  app.set("trust proxy", 1);
+
+  // Apply security headers and enforce HTTPS from the proxy
+  app.use((req, res, next) => {
+    // Enforce TLS/HTTPS strictly in the browser
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+    
+    // Check proxy headers to ensure the client connected via HTTPS
+    const proto = req.headers["x-forwarded-proto"];
+    if (proto && proto !== "https") {
+      return res.status(403).json({ error: "HTTPS and TLS 1.3 required. Port 80 is forbidden." });
+    }
+    next();
+  });
+
   app.use(express.json());
 
   // JoeyPalmaAI Chat Endpoint
@@ -55,9 +71,11 @@ async function startServer() {
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
       
       const response = await ai.models.generateContent({
-        model: "gemini-3.7-flash",
+        model: "gemini-2.5-flash",
         contents: query,
-        tools: [{ googleSearch: {} }]
+        config: {
+          tools: [{ googleSearch: {} }]
+        }
       });
 
       res.json({ result: response.text });
