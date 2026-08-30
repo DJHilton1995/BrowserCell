@@ -213,10 +213,11 @@ async fn main() {
     let app = Router::new()
         .merge(public_routes)
         .merge(protected_routes)
+        .fallback_service(tower_http::services::ServeDir::new("dist").fallback(tower_http::services::ServeFile::new("dist/index.html")))
         .layer(middleware::from_fn(strict_security_headers_middleware))
         .with_state(state);
 
-    let bind_addr = SocketAddr::from(([0, 0, 0, 0], 443));
+    let bind_addr = SocketAddr::from(([127, 0, 0, 1], 443));
     println!("Post-Quantum Server Active.");
     println!("├─ Key Exchange: Kyber768 (X25519MLKEM768 / X25519Kyber768Draft00)");
     println!("├─ Ciphers: AES-256-GCM, ChaCha20-Poly1305, AES-128-GCM");

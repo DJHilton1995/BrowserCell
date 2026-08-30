@@ -222,7 +222,7 @@ async function startServer() {
     return res.status(500).json({ error: "Internal Server Error." });
   });
 
-  app.listen(PORT, "0.0.0.0", () => {
+  app.listen(PORT, "127.0.0.1", () => {
     console.log(`[SECURE GATEWAY] Server active on port ${PORT}`);
   });
 }
