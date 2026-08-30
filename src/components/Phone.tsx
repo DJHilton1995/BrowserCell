@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { AppId } from '../types';
 import { HardwallApp } from './apps/Hardwall';
 import { TextyApp } from './apps/Texty';
 import { JoeyPalmaAIApp } from './apps/JoeyPalmaAI';
+import { SimpleApp } from './apps/SimpleApp';
 import { CalculatorApp } from './apps/Calculator';
-import { CameraApp } from './apps/Camera';
-import { BrowserApp } from './apps/Browser';
-import { SettingsApp } from './apps/Settings';
-import { PhoneApp as DialerApp } from './apps/Dialer';
 import { Battery, Wifi, Signal, Shield, MessageSquare, Bot, Phone as PhoneIcon, Globe, Settings, Calculator, Camera } from 'lucide-react';
 
 interface PhoneProps {
@@ -17,7 +14,6 @@ interface PhoneProps {
 
 export function Phone({ currentApp, setCurrentApp }: PhoneProps) {
   const [time, setTime] = useState(new Date());
-  const [wallpaper, setWallpaper] = useState('bg-gradient-to-br from-indigo-900 via-purple-800 to-pink-900');
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -65,13 +61,10 @@ export function Phone({ currentApp, setCurrentApp }: PhoneProps) {
       case 'calculator':
         return <CalculatorApp />;
       case 'phone':
-        return <DialerApp />;
       case 'browser':
-        return <BrowserApp />;
       case 'camera':
-        return <CameraApp />;
       case 'settings':
-        return <SettingsApp currentWallpaper={wallpaper} setWallpaper={setWallpaper} />;
+        return <SimpleApp name={apps.find(a => a.id === currentApp)?.name || ''} />;
       default:
         return null;
     }
@@ -90,7 +83,7 @@ export function Phone({ currentApp, setCurrentApp }: PhoneProps) {
         {/* Background Image / Wallpaper */}
         {currentApp === 'home' && (
           <div 
-            className={`absolute inset-0 opacity-80 ${wallpaper}`}
+            className="absolute inset-0 opacity-80 bg-gradient-to-br from-indigo-900 via-purple-800 to-pink-900"
             style={{ zIndex: 0 }}
           />
         )}
