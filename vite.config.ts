@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
+
+const BACKEND = process.env.BACKEND_URL || 'http://127.0.0.1:8443';
 
 export default defineConfig(() => {
   return {
@@ -12,11 +14,25 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      port: Number(process.env.PORT || 3000),
+      proxy: {
+        '/api': {
+          target: BACKEND,
+          changeOrigin: true,
+          secure: false,
+        },
+        '/mcp': {
+          target: BACKEND,
+          changeOrigin: true,
+          secure: false,
+        },
+      },
+    },
+    build: {
+      target: 'es2020',
+      chunkSizeWarningLimit: 1200,
     },
   };
 });
